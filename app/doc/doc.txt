@@ -1,0 +1,188 @@
+bay/header.php is admin/sections/header.blade.php
+bay/footer.php is admin/sections/footer.blade.php
+
+bay/index.php?page=home is change to route('admin.index')
+
+bay/index.php is used used as admin/layouts/master.blade.php
+
+codes for adding system setting to $_SESSION['system'] is commented. Needs to be handled.
+
+system_settings is handled by Controller class, retrived by SystemSetting Model, shared to views. Access it by $settings variable which is made available for every view using view()->share()
+
+bay/topbar and navbar moved to admin sections view
+
+isset($_SESSION['admin_id']) will be handled by auth() helper
+
+bay/home.php, bay/categories.php, bay/pages.php etc are moved to views of their own. They will extend master blade which was bay/index.php originally
+
+bay/home.php is admin/index.blade.php
+
+Don't understand the perpose of this code. removing from admin/index.blade.php
+I guess. it suppose to hande admin auth. if auth user is not empty then it will redirect to $twhere.
+<?php
+  $twhere ="";
+  if($_SESSION['admin_type'] != 1)
+    $twhere = "  ";
+?>
+
+in topbar.blade.php, 
+*$_SESSION['admin_avatar'], $_SESSION['admin_firstname'], $_SESSION['admin_id'] are commented. Find out where they are set from. And handle these. (handled)
+
+bay/categories.php moved as admin.categories view
+
+categories.blade.php has parent child hiererchy. that needs to be improved and debugging of course.
+
+ajax.php?action=save_category route is admin.categories.save
+
+MOVED TO UserController:
+admin_class.php functoins are moved to controllers as follows:
+login, logout, logout_admin, login_admin, save_user, singup, update_user, update_user2, delete_user
+
+MOVED TO CategoryController:
+save_category -> store(), save_category_order -> storeOrder, delete_category -> destroy()
+
+Category resource is renewed! Need more improvement.
+
+manage_home.php is kept in admin/pages/home.php
+
+ajax.php?action=save_image is route('images.save')
+save_image() is moved to ImageController as store()
+
+admin.master layout is passed with:
+['title' => 'Manage About Page', 'page'=> 'manage_about']
+here 'page' is needed for making sidebar menu 'active'
+
+what is bubble_compiled.js ?
+
+content resource is handled by ContentController 'resource' controllers, add resource route later.
+
+new_content.php is ContentController's create/store, moved to admin.contents.create
+handling this query in the controller:
+	$categories = $conn->query("SELECT * FROM categories order by category asc");
+a $link might be passed to create(). might need handling.
+
+content_list.php is ContentController's index, moved to admin.contents.index
+it has two queries, will be handled by controller:
+  $users = $conn->query("SELECT *,concat(firstname,' ',lastname) as name FROM users order by concat(firstname,' ',lastname) asc");
+  $qry = $conn->query("SELECT * FROM contents order by unix_timestamp(date_created) desc");
+
+  order by unix_timestamp(date_created) is NOT handled, if laravel doesn't handle it automatically, handle it later.
+
+  created_at is used instead of date_created
+
+save_content() is moved to ContentController::store() and admin.contents.create
+
+edit_content() is moved to ContentController::edit() and admin.contents.edit blade
+  orignal content title was being store in $ctitle variable. not using it anymore.
+
+content update image deletion is not yet done! Wasn't done in the original php project as well.
+
+delete_content() is moved to ContentController::destroy()
+
+new_user.php is moved as admin.users.create through UserController
+
+
+Image Uploading Changes:
+
+    original:
+        $fname = strtotime(date('y-m-d H:i')).'_'.$_FILES['img']['name'];
+        $move = move_uploaded_file($_FILES['img']['tmp_name'],'assets/uploads/'. $fname);
+
+    changed to:
+        $path = $request->img->store('public/contentsOrUsers/images');
+        if($path){
+            $newContent->banner_img = str_replace("public","",$path);
+        }
+
+    replace has vulnerability, handle later.
+
+
+WARNING:
+    in some places empty model return is checked empty in normal way, erroneous!
+    use             if(!$user->isEmpty()) { }
+    instead of      if($user) { }
+
+
+on admin user list:
+    view user is shown in a modal thus js
+    adding route() is tricky, handle it later
+
+view_user.php is moved as admin.users.partials blade
+
+Controller::update() needs to be tested (csrf issue fixed, update by id)
+
+
+
+|||||||||||||||||||||||| STARTING WITH THE FRONT SIDE ||||||||||||||||||||||
+
+index.php moved as 
+    front.index             (content section moved inside @section('content'))
+    front.layouts.front
+    front.sections.header   (top section)
+    front.sections.menu     (menu section, and mobile menu section)
+    front.sections.footer   (footer sections)
+
+    php codes have been moved to FrontController::index()
+
+    css are pushed using @push('styles')
+    js are pushed using @push('footer-script')
+
+
+    There are different types of posts:
+        1. featured-post    (one post)
+        2. featured-post2   (two posts)
+        3. new-post         (two posts)
+        4. featured-post3   (three posts)
+        5. bottom-featured  (six posts)
+
+get_time_ago() function is moved to Content Model
+
+
+mergine updated html
+    index.html
+        header:
+            removed padding style
+            adde cupdate2
+        menu:
+            merge conflicts cannot be resolved, multi-level categories implemented in both web and mobile
+        content: (index.blade.php)
+            first column>blog posts: target _blank removed
+    
+    author.html (in pmn directory directly)
+        header:
+            removed padding style
+    
+    single-post.html (in pmn directory directly)
+        header:
+            removed padding style
+    
+
+
+DIFFERENCES detected in the UPDATED HTML
+    in HEADER:
+        <link href="https://fonts.googleapis.com/css2?family=Slabo+27px&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+        Both of these used in author.html and single-post.html
+
+        But only this one used in index.html,
+        
+        <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+
+    inside body:
+        index.html:
+            class="container" used for top section, footer section, footer-bottom section
+        single-post.html
+            class="container-fluid" is used for containers
+
+
+single-post.html is moved as front.posts.show blade
+
+Content model is renamed as Post model
+
+Advertisement is placed in inside post content in between paragraphs:
+    <p class="ad text-center">AD</p>
+
+
+author.html moved as front.authors.show
